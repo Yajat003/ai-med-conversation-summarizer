@@ -1,0 +1,7 @@
+jiwer
+rouge_score
+bert_score
+gradio
+groq
+python-dotenv
+ipykernel 
