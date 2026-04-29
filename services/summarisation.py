@@ -1,17 +1,23 @@
-from groq import Groq
-from dotenv import load_dotenv
-import os
+from core.clients import groq_client
 
-load_dotenv()
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+def generate_abstract_summary(text: str, model_id: str, max_tokens: int = 200) -> str:
+    """
+    Generates a concise abstract summary of the transcribed medical conversation.
 
-def generate_abstract_summary(text, model_id, max_tokens=200):
+    Parameters:
+        text (str): The transcribed conversation text.
+        model_id (str): Groq chat model ID.
+        max_tokens (int): Maximum tokens for the response.
+
+    Returns:
+        str: Abstract summary, or an error message if generation fails.
+    """
     try:
         prompt = (
             "You are a clinical communication expert assigned to generate an abstract summary..."
             f"Transcription:\n{text}\n\nAbstract Summary:"
         )
-        response = client.chat.completions.create(
+        response = groq_client.chat.completions.create(
             model=model_id,
             messages=[
                 {"role": "system", "content": "You are a responsible medical expert..."},
@@ -21,18 +27,30 @@ def generate_abstract_summary(text, model_id, max_tokens=200):
             max_tokens=max_tokens,
         )
         return response.choices[0].message.content.strip()
+
     except Exception as e:
         print(f"Groq Abstract Summary Error: {e}")
         return "Error generating abstract summary."
 
 
-def generate_soap_summary(text, model_id, max_tokens=550):
+def generate_soap_summary(text: str, model_id: str, max_tokens: int = 550) -> str:
+    """
+    Generates a structured SOAP note from the transcribed medical conversation.
+
+    Parameters:
+        text (str): The transcribed conversation text.
+        model_id (str): Groq chat model ID.
+        max_tokens (int): Maximum tokens for the response.
+
+    Returns:
+        str: SOAP note, or an error message if generation fails.
+    """
     try:
         prompt = (
             "You are a clinical documentation specialist tasked with generating a SOAP note..."
             f"Transcription:\n{text}\n\nSOAP Summary:"
         )
-        response = client.chat.completions.create(
+        response = groq_client.chat.completions.create(
             model=model_id,
             messages=[
                 {"role": "system", "content": "You are a medical expert trained in SOAP note documentation."},
@@ -42,6 +60,7 @@ def generate_soap_summary(text, model_id, max_tokens=550):
             max_tokens=max_tokens,
         )
         return response.choices[0].message.content.strip()
+
     except Exception as e:
         print(f"Groq SOAP Summary Error: {e}")
         return "Error generating SOAP summary."

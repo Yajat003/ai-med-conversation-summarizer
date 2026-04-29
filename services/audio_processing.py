@@ -1,22 +1,19 @@
 import os
-from utils.compress import MAX_SIZE_MB, compress_audio, check_ffmpeg_installed
 from groq import Groq
-from dotenv import load_dotenv
-import os
+from core.clients import groq_client
+from utils.compress import MAX_SIZE_MB, compress_audio
 
-load_dotenv()
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
-
-def transcribe_audio(audio_path, model_id):
+def transcribe_audio(audio_path: str, model_id: str) -> str:
     """
-    Transcribes an audio file using Groq-based ASR. Compresses the audio if it exceeds the size limit.
+    Transcribes an audio file using Groq-based ASR.
+    Compresses the audio first if it exceeds the 25MB size limit.
 
     Parameters:
         audio_path (str): Path to the audio file.
-        model_id (str): ID of the ASR model.
+        model_id (str): Groq ASR model ID.
 
     Returns:
-        str: Transcribed text or error message if transcription fails.
+        str: Transcribed text, or an error message if transcription fails.
     """
     try:
         file_size_mb = os.path.getsize(audio_path) / (1024 * 1024)
@@ -25,7 +22,7 @@ def transcribe_audio(audio_path, model_id):
             audio_path = compress_audio(audio_path)
 
         with open(audio_path, "rb") as f:
-            transcription = client.audio.transcriptions.create(
+            transcription = groq_client.audio.transcriptions.create(
                 file=f,
                 model=model_id,
                 language="en",
@@ -38,4 +35,3 @@ def transcribe_audio(audio_path, model_id):
     except Exception as e:
         print(f"Groq ASR Error: {e}")
         return f"Error: {e}"
-
