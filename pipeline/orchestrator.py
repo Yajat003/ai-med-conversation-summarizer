@@ -1,10 +1,11 @@
+import asyncio
 from config.models import ASR_MODELS, CHAT_MODELS
 from services.audio_processing import transcribe_audio
 from services.summarisation import generate_abstract_summary, generate_soap_summary
 from services.evaluation import evaluate_transcription, evaluate_summary_metrics
 
 
-def run_pipeline(
+async def run_pipeline(
     audio_path: str,
     asr_model_key: str,
     chat_model_key: str,
@@ -16,10 +17,9 @@ def run_pipeline(
 
     Steps:
         1. Transcribe audio using the selected ASR model.
-        2. Generate Abstract Summary from the transcription.
-        3. Generate SOAP Note from the transcription.
-        4. Optionally evaluate transcription quality (if ref_transcript provided).
-        5. Optionally evaluate summary quality (if ref_summary provided).
+        2. Generate Abstract Summary and SOAP Note concurrently.
+        3. Optionally evaluate transcription quality (if ref_transcript provided).
+        4. Optionally evaluate summary quality (if ref_summary provided).
 
     Parameters:
         audio_path (str): Path to the uploaded audio file.
@@ -34,20 +34,22 @@ def run_pipeline(
     asr_model_id = ASR_MODELS[asr_model_key]
     chat_model_id = CHAT_MODELS[chat_model_key]
 
-    # Step 1 — Transcription
+    # Step 1 — Transcription (must finish before summarisation can start)
     transcription = transcribe_audio(audio_path, asr_model_id)
 
-    # Step 2 & 3 — Summarisation
-    abstract = generate_abstract_summary(transcription, chat_model_id)
-    soap = generate_soap_summary(transcription, chat_model_id)
+    # Step 2 — Abstract + SOAP run concurrently, not sequentially
+    abstract, soap = await asyncio.gather(
+        generate_abstract_summary(transcription, chat_model_id),
+        generate_soap_summary(transcription, chat_model_id)
+    )
 
-    # Step 4 — Transcription Evaluation (optional)
+    # Step 3 — Transcription Evaluation (optional)
     if ref_transcript.strip():
         wer_score, cer_score = evaluate_transcription(transcription, ref_transcript)
     else:
         wer_score, cer_score = None, None
 
-    # Step 5 — Summary Evaluation (optional)
+    # Step 4 — Summary Evaluation (optional)
     if ref_summary.strip():
         summary_metrics = evaluate_summary_metrics(ref_summary, abstract)
     else:

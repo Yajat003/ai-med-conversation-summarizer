@@ -1,6 +1,6 @@
 from core.clients import groq_client
 
-def generate_abstract_summary(text: str, model_id: str, max_tokens: int = 200) -> str:
+async def generate_abstract_summary(text: str, model_id: str, max_tokens: int = 200) -> str:
     """
     Generates a concise abstract summary of the transcribed medical conversation.
 
@@ -33,7 +33,7 @@ def generate_abstract_summary(text: str, model_id: str, max_tokens: int = 200) -
         return "Error generating abstract summary."
 
 
-def generate_soap_summary(text: str, model_id: str, max_tokens: int = 550) -> str:
+async def generate_soap_summary(text: str, model_id: str, max_tokens: int = 550) -> str:
     """
     Generates a structured SOAP note from the transcribed medical conversation.
 
@@ -64,3 +64,5 @@ def generate_soap_summary(text: str, model_id: str, max_tokens: int = 550) -> st
     except Exception as e:
         print(f"Groq SOAP Summary Error: {e}")
         return "Error generating SOAP summary."
+
+

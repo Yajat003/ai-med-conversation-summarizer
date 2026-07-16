@@ -17,17 +17,15 @@ async def transcribe(
 ):
     """
     Accepts an audio file and runs the full pipeline:
-    transcription → abstract summary → SOAP note → optional evaluation.
+    transcription → abstract summary + SOAP note (concurrent) → optional evaluation.
     """
     try:
-        # Save the uploaded file to a temp location on disk
-        # Groq's Whisper API needs a real file path, not a file object
         suffix = os.path.splitext(audio_file.filename)[-1]
         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
             shutil.copyfileobj(audio_file.file, tmp)
             tmp_path = tmp.name
 
-        result = run_pipeline(
+        result = await run_pipeline(
             audio_path=tmp_path,
             asr_model_key=asr_model_key,
             chat_model_key=chat_model_key,
@@ -41,6 +39,5 @@ async def transcribe(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
-        # Always clean up the temp file regardless of success or failure
         if 'tmp_path' in locals() and os.path.exists(tmp_path):
             os.remove(tmp_path)
