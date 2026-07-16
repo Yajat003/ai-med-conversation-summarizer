@@ -1,35 +1,36 @@
 import gradio as gr
-import os
 from config.models import ASR_MODELS, CHAT_MODELS
-from services.audio_processing import transcribe_audio
-from services.summarisation import generate_abstract_summary, generate_soap_summary
-from services.evaluation import evaluate_transcription, evaluate_summary_metrics
+from pipeline.orchestrator import run_pipeline
 
 def handler(audio_path, asr_model_key, chat_model_key, ref_transcript, ref_summary):
     try:
-        if not isinstance(audio_path, str) or not os.path.exists(audio_path):
+        if not audio_path:
             raise ValueError("Please upload a valid audio file.")
-        asr_model = ASR_MODELS[asr_model_key]
-        chat_model_id = CHAT_MODELS[chat_model_key]
-        transcription = transcribe_audio(audio_path, asr_model)
-        abstract = generate_abstract_summary(transcription, chat_model_id)
-        soap = generate_soap_summary(transcription, chat_model_id)
-        wer_score, cer_score = evaluate_transcription(transcription, ref_transcript) if ref_transcript.strip() else (None, None)
-        summary_metrics = evaluate_summary_metrics(ref_summary, abstract) if ref_summary.strip() else {}
-        return (
-            transcription,
-            abstract,
-            soap,
-            f"{wer_score:.4f}" if wer_score is not None else "N/A",
-            f"{cer_score:.4f}" if cer_score is not None else "N/A",
-            f"{summary_metrics.get('ROUGE-1', 'N/A'):.4f}" if summary_metrics.get("ROUGE-1") else "N/A",
-            f"{summary_metrics.get('ROUGE-2', 'N/A'):.4f}" if summary_metrics.get("ROUGE-2") else "N/A",
-            f"{summary_metrics.get('ROUGE-L', 'N/A'):.4f}" if summary_metrics.get("ROUGE-L") else "N/A",
-            f"{summary_metrics.get('BERTScore F1', 'N/A'):.4f}" if summary_metrics.get("BERTScore F1") else "N/A"
+
+        result = run_pipeline(
+            audio_path=audio_path,
+            asr_model_key=asr_model_key,
+            chat_model_key=chat_model_key,
+            ref_transcript=ref_transcript,
+            ref_summary=ref_summary
         )
+
+        return (
+            result["transcription"],
+            result["abstract_summary"],
+            result["soap_summary"],
+            str(result["wer"]) if result["wer"] is not None else "N/A",
+            str(result["cer"]) if result["cer"] is not None else "N/A",
+            str(result["rouge_1"]) if result["rouge_1"] is not None else "N/A",
+            str(result["rouge_2"]) if result["rouge_2"] is not None else "N/A",
+            str(result["rouge_l"]) if result["rouge_l"] is not None else "N/A",
+            str(result["bert_score_f1"]) if result["bert_score_f1"] is not None else "N/A",
+        )
+
     except Exception as e:
-        print(f"Handler Error: {e}")
+        print(f"UI Handler Error: {e}")
         return "Error: " + str(e), "", "", "N/A", "N/A", "N/A", "N/A", "N/A", "N/A"
+
 
 def launch_ui():
     with gr.Blocks() as demo:
