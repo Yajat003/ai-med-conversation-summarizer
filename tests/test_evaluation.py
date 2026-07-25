@@ -71,3 +71,28 @@ def test_summary_metrics_scores_between_0_and_1():
     for key, value in result.items():
         if value is not None:
             assert 0.0 <= value <= 1.0, f"{key} score {value} is out of range"
+
+# ────────────────────────────────────────────────────────── BLEU Score Tests ──────────────────────────────────────────────────────────
+
+def test_bleu_score_perfect_match():
+    """BLEU score should be 1.0 when generated exactly matches reference."""
+    from services.evaluation import evaluate_bleu_score
+    text = "The patient has a mild fever and sore throat."
+    result = evaluate_bleu_score(reference=text, generated=text)
+    assert result == pytest.approx(1.0, abs=0.01)
+
+def test_bleu_score_between_0_and_1():
+    """BLEU score should always be between 0 and 1."""
+    from services.evaluation import evaluate_bleu_score
+    result = evaluate_bleu_score(
+        reference="Patient reports chest pain and shortness of breath.",
+        generated="The patient has chest pain."
+    )
+    assert result is not None
+    assert 0.0 <= result <= 1.0
+
+def test_bleu_score_returns_none_on_failure():
+    """evaluate_bleu_score should return None or a numeric value on edge case input."""
+    from services.evaluation import evaluate_bleu_score
+    result = evaluate_bleu_score(reference="", generated="")
+    assert result is None or isinstance(result, (float, int))

@@ -1,6 +1,7 @@
 from jiwer import wer, cer
 from rouge_score import rouge_scorer
 from bert_score import score as bert_score
+from nltk.translate.bleu_score import sentence_bleu, SmoothingFunction
 
 def evaluate_transcription(hypothesis: str, reference: str) -> tuple:
     """
@@ -47,3 +48,24 @@ def evaluate_summary_metrics(reference: str, generated: str) -> dict:
             "ROUGE-1": None, "ROUGE-2": None,
             "ROUGE-L": None, "BERTScore F1": None
         }
+
+def evaluate_bleu_score(reference: str, generated: str) -> float | None:
+    """
+    Computes BLEU score between generated and reference summaries.
+    Uses smoothing to handle short texts where n-gram matches may be zero.
+
+    Parameters:
+        reference (str): The human-written reference summary.
+        generated (str): The model-generated summary.
+
+    Returns:
+        float: BLEU score between 0 and 1, or None if evaluation fails.
+    """
+    try:
+        reference_tokens = [reference.lower().split()]
+        generated_tokens = generated.lower().split()
+        smoothing = SmoothingFunction().method1
+        return sentence_bleu(reference_tokens, generated_tokens, smoothing_function=smoothing)
+    except Exception as e:
+        print(f"BLEU Score Error: {e}")
+        return None
