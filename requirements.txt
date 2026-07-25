@@ -117,3 +117,6 @@ ipykernel
 
 fastapi
 uvicorn
+
+pytest 
+pytest-asyncio
